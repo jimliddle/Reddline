@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Reddline social preview</title>
+  <desc id="desc">Reddline, a browser-based editor for spotting AI-style writing patterns while preserving the writer's voice.</desc>
+  <g transform="translate(0 285)">
+  <rect width="1200" height="630" fill="#E7E9ED"/>
+  <rect x="52" y="42" width="1096" height="546" rx="18" fill="#FFFFFF"/>
+  <rect x="52" y="42" width="12" height="546" rx="6" fill="#33506B"/>
+  <rect x="80" y="142" width="42" height="6" rx="3" fill="#C6392C"/>
+  <rect x="80" y="285" width="42" height="6" rx="3" fill="#6E4E9E"/>
+  <rect x="80" y="438" width="42" height="6" rx="3" fill="#2C6E68"/>
+
+  <text x="154" y="155" fill="#20242B" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" letter-spacing="-2">Reddline</text>
+  <path d="M150 137 C210 133 275 144 356 135" fill="none" stroke="#C6392C" stroke-width="7" stroke-linecap="round"/>
+
+  <text x="154" y="266" fill="#20242B" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="700">Spot the AI tells.</text>
+  <text x="154" y="332" fill="#20242B" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="700">Keep your voice.</text>
+
+  <text x="158" y="390" fill="#69707C" font-family="Arial, Helvetica, sans-serif" font-size="24">
+    A private-first writing pattern detector and style editor.
+  </text>
+
+  <g font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">
+    <rect x="154" y="434" width="205" height="48" rx="24" fill="#E8EEF5"/>
+    <text x="181" y="465" fill="#33506B">Rules-based scan</text>
+    <rect x="375" y="434" width="188" height="48" rx="24" fill="#F0ECF6"/>
+    <text x="404" y="465" fill="#6E4E9E">Voice profiles</text>
+    <rect x="579" y="434" width="223" height="48" rx="24" fill="#E7F1EF"/>
+    <text x="607" y="465" fill="#2C6E68">Optional AI editing</text>
+  </g>
+
+  <text x="158" y="548" fill="#33506B" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">reddline.ai</text>
+  <text x="1024" y="548" text-anchor="end" fill="#69707C" font-family="Arial, Helvetica, sans-serif" font-size="18">Built by Pract.ai</text>
+  </g>
+</svg>

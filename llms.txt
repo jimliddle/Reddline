@@ -1,0 +1,29 @@
+# Reddline
+
+> Reddline is a free, open-source browser editor that identifies writing patterns commonly associated with machine-generated prose and helps writers revise without losing their own voice.
+
+Canonical site: https://reddline.ai/
+Source code: https://github.com/jimliddle/Reddline
+Licence: GNU Affero General Public License v3.0
+Creator: Pract.ai, https://pract.ai/
+
+## What Reddline does
+
+- Scans punctuation, wording, openings, closings and sentence rhythm with deterministic browser-based rules.
+- Explains each flag and shows its location in the document.
+- Supports manual review, focused automatic fixes and optional AI-assisted editing.
+- Builds separate writing voice profiles from user-supplied samples.
+- Imports Word, PDF, Markdown and plain-text files.
+- Exports clean text and Word documents, including optional tracked changes and comments.
+
+## Privacy
+
+Rules only analyses document and voice text in the browser. Documents, versions, settings and voice samples are stored in local browser storage. Rules + AI sends relevant document text, voice statistics and short sample excerpts to the provider selected by the user only when the user invokes an AI feature. Users supply their own provider API keys.
+
+## Important limitation
+
+Reddline detects writing patterns, not authorship. A flag is not proof that AI wrote a passage, and the absence of flags is not proof that a person wrote it. Reddline is an editing tool rather than an academic-integrity or forensic detection service.
+
+## Preferred citation
+
+Reddline, an open-source AI writing pattern detector and style editor. https://reddline.ai/
