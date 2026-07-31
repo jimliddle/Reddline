@@ -26,7 +26,7 @@
 <meta name="twitter:description" content="Spot AI-style writing patterns, understand every flag and revise while preserving your voice.">
 <meta name="twitter:image" content="https://reddline.ai/reddline-social.png">
 <!-- If the inline JavaScript changes, recompute and update its script-src SHA-256 hash. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js 'sha256-GU2GqxXnyihUmrlmS7bgAYE7AHNz52B4NjNWZCbM2VY=' 'sha256-E1PeuVR+GTj9FO18hYSrQfQjXjEgHP0XZfvRKFs/aUo='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js 'sha256-yhgF+/Tx3497Fpc52dXRP8hWOkjS8YnRQwf3AD2D82g=' 'sha256-E1PeuVR+GTj9FO18hYSrQfQjXjEgHP0XZfvRKFs/aUo='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
 <title>Reddline: AI Writing Pattern Detector and Style Editor</title>
 <script type="application/ld+json">
 {
@@ -519,7 +519,7 @@
   .r-bar:hover{background:var(--chrome)}
   .r-bar.flag{background:var(--rhythm)}
   .r-band{
-    position:absolute;left:0;right:0;pointer-events:none;
+    position:absolute;left:0;right:auto;max-width:100%;pointer-events:none;
     background:rgba(46,125,79,.10);
     border-top:1px dashed rgba(46,125,79,.55);
     border-bottom:1px dashed rgba(46,125,79,.55);
@@ -729,21 +729,26 @@
     :root{--header-h:104px}
     header{
       display:grid;
-      grid-template-columns:auto minmax(0,1fr);
+      grid-template-columns:max-content minmax(0,1fr);
       grid-template-areas:
-        "brand files"
-        "actions actions";
+        "brand brand"
+        "files actions";
       column-gap:14px;row-gap:8px;padding:8px 14px;
     }
     .brand{grid-area:brand}
     .header-files{
-      grid-area:files;justify-content:flex-end;min-width:0;
+      grid-area:files;justify-content:flex-start;min-width:0;
+      padding-top:7px;border-top:1px solid var(--hairline);
     }
     header > .spacer{display:none}
     .header-actions{
       grid-area:actions;justify-content:flex-end;min-width:0;
-      padding-top:7px;border-top:1px solid var(--hairline);
+      gap:6px;padding-top:7px;border-top:1px solid var(--hairline);
     }
+    .header-files .btn,.header-actions .btn{padding-left:10px;padding-right:10px}
+    .header-actions #btnUndo .bl,
+    .header-actions #btnCopy .bl,
+    .header-actions #btnExport .bl{display:none}
   }
 
   @media (max-width:960px){
@@ -2820,7 +2825,12 @@ function renderRhythm(){
     const loWords = Math.max(0, fp.mean - fp.sd);
     const hiWords = Math.min(max, fp.mean + fp.sd);
     const lo = loWords/max*100, hi = hiWords/max*100;
-    band.style.display = ''; band.style.bottom = lo + '%'; band.style.height = Math.max(3, hi-lo) + '%';
+    const renderedBarCount = bars.querySelectorAll('.r-bar').length;
+    const plotWidth = Math.min(bars.clientWidth, renderedBarCount * 10 + Math.max(0, renderedBarCount - 1));
+    band.style.display = '';
+    band.style.width = plotWidth + 'px';
+    band.style.bottom = lo + '%';
+    band.style.height = Math.max(3, hi-lo) + '%';
     band.title = `Your selected voice profile usually falls around ${Math.round(loWords)} to ${Math.round(hiWords)} words per sentence.`;
   } else band.style.display = 'none';
   const bl = $('burstLabel'), b = a.burst;
