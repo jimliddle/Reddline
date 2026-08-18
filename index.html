@@ -26,7 +26,7 @@
 <meta name="twitter:description" content="Spot AI-style writing patterns, understand every flag and revise while preserving your voice.">
 <meta name="twitter:image" content="https://reddline.ai/reddline-social.png">
 <!-- If the inline JavaScript changes, recompute and update its script-src SHA-256 hash. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-fpy/ZCj1qXfyOFXiarzVR+G+tWg3vKPE67pZ3Cz1tjw=' 'sha256-GTZ3gU34V17O9a7OSHXyADDfxUM01tdXbsPENHeMeLQ='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-/Hs21W79+giTP0f6P21F3CjVbDLhdARr5tkh4ESiuJ4=' 'sha256-GTZ3gU34V17O9a7OSHXyADDfxUM01tdXbsPENHeMeLQ='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
 <title>Reddline: AI Writing Pattern Detector and Style Editor</title>
 <script type="application/ld+json">
 {
@@ -868,7 +868,7 @@
 
   <div class="bar-group header-actions">
     <div class="seg" role="group" aria-label="Scanning mode">
-      <button id="modeRules" title="Private browser scanning. Structurally clear em dashes, semicolons, sentence splices and invisible formatting can be autofixed locally; contextual flags remain for review.">Rules only</button>
+      <button id="modeRules" title="Private browser scanning. Em dashes and non-range en dashes are normalised to a spaced keyboard dash; flagged colon splices become commas, while structurally clear semicolons, sentence splices and invisible formatting can also be autofixed locally.">Rules only</button>
       <button id="modeAI" class="on" title="Everything in Rules only, plus an AI model (Claude, ChatGPT or Gemini; choose in Settings) for full rewrites and the editor chat. Text is sent only when you invoke an AI feature; a ready voice baseline also sends voice statistics and short sample excerpts.">Rules + AI</button>
     </div>
     <button class="btn quiet" id="btnUndo" disabled title="Undo last change"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span class="bl">Undo</span></button>
@@ -946,7 +946,7 @@
             </details>
             <details>
               <summary>Does Reddline keep writing private?</summary>
-              <p>Rules only analyses document and voice text in this browser. It can autofix structurally clear em dashes, semicolons, sentence splices and invisible formatting locally; contextual flags remain for review. Rules + AI sends relevant document text, voice statistics and short sample excerpts to the provider you select only when you invoke an AI feature. Documents and voice samples are stored locally in browser storage.</p>
+              <p>Rules only analyses document and voice text in this browser. It normalises em dashes and non-range en dashes to a spaced keyboard dash, replaces flagged colon splices with commas, and can autofix structurally clear semicolons, sentence splices and invisible formatting locally; contextual flags remain for review. Rules + AI sends relevant document text, voice statistics and short sample excerpts to the provider you select only when you invoke an AI feature. Documents and voice samples are stored locally in browser storage.</p>
             </details>
             <details>
               <summary>What files can Reddline use?</summary>
@@ -1491,7 +1491,7 @@ const RHETORICAL_QUESTIONS = [
 const RULES = [
   ["emdash","Em dashes","Recast dashes that merely bolt clauses together with punctuation or sentence structure that fits the meaning. Preserve legitimate numeric ranges and conventional uses."],
   ["semicolon","Semicolon splices","Where a semicolon creates an overworked splice, separate or coordinate the clauses cleanly. Never replace it with a comma splice."],
-  ["colon","Colon splices","Turn flagged colon-welded claims into complete, natural sentences. Preserve legitimate lists, quotations, times and ratios."],
+  ["colon","Colon splices","Replace each scanner-confirmed colon splice with a comma. Preserve excluded titles, labels, lists, quotations, times and ratios."],
   ["labelcolon","Label-colon openers","Fold short label-colon paragraph openers into a complete opening sentence."],
   ["openers","Throat-clearing openers","Remove stock warm-up phrases and begin with the substantive point, repairing capitalisation and grammar after the cut."],
   ["closers","Summary closers","Remove formulaic summary transitions when they merely restate the ending; let the final substantive point stand."],
@@ -1553,7 +1553,7 @@ const LABEL2RULE = {
   "Sit with that":"therapist", "Worth naming":"therapist", "Real-and phrase":"therapist",
   "Hidden character":"hidden", "Unusual Unicode":"hidden", "Mixed-script text":"hidden"
 };
-const SAFE_AUTOFIX_RULES = new Set(["emdash", "semicolon", "spliceconj", "hidden"]);
+const SAFE_AUTOFIX_RULES = new Set(["emdash", "semicolon", "colon", "spliceconj", "hidden"]);
 const hasSafeFix = mk => mk.fix !== undefined && SAFE_AUTOFIX_RULES.has(LABEL2RULE[mk.label]);
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -1604,37 +1604,14 @@ function safeSemicolonFix(text, match){
   return undefined;
 }
 
-function safeDashFix(text, markStart, dashAt, markEnd){
-  const left = punctuationClause(text, dashAt, -1);
-  const right = punctuationClause(text, dashAt + 1, 1);
-
-  // A comma-separated plural list followed by an elliptical "all ..."
-  // predicate has one unambiguous repair: restore the missing finite verb.
-  // Example: "Electricians, plumbers and builders — all essential" becomes
-  // "Electricians, plumbers and builders are all essential".
-  const commaCount = (left.match(/,/g) || []).length;
-  const looksLikePluralList = commaCount >= 2 ||
-    (commaCount >= 1 && /\b(?:and|or)\b/i.test(left));
-  if (!likelyFiniteClause(left) && looksLikePluralList && /^all\b/i.test(right)) {
-    return { end:markEnd, fix:" are " };
-  }
-  if (!likelyFiniteClause(left)) return undefined;
-
-  if (/^(?:and|but|yet|so)\b/i.test(right) &&
-      (likelyFiniteClause(right) || /^and with (?:it|them|that)\b/i.test(right))) {
-    return { end:markEnd, fix:", " };
-  }
-  if (/^(?:because|although|though|while|when|until|unless|if|whereas)\b/i.test(right) && likelyFiniteClause(right)) {
-    return { end:markEnd, fix:", " };
-  }
-  if (!clauseSubjectStart(right) || !likelyFiniteClause(right)) return undefined;
-
-  const first = text.slice(dashAt + 1).match(/^\s*(\p{L})/u);
-  if (!first) return undefined;
-  return {
-    end:dashAt + 1 + first[0].length,
-    fix:`. ${first[1].toUpperCase()}`
-  };
+function compactRangeDash(text, dashAt, dash){
+  const before = text[dashAt-1] || '', after = text[dashAt+1] || '';
+  const beforeNonSpace = text.slice(0, dashAt).match(/(\S)\s*$/)?.[1] || '';
+  const afterNonSpace = text.slice(dashAt + 1).match(/^\s*(\S)/)?.[1] || '';
+  return dash === '–' && (
+    (/[\p{L}\p{N}]/u.test(before) && /[\p{L}\p{N}]/u.test(after)) ||
+    (/\d/.test(beforeNonSpace) && /\d/.test(afterNonSpace))
+  );
 }
 
 function scan(text) {
@@ -1705,20 +1682,10 @@ function scan(text) {
   while ((m = re.exec(text))) {
     const dashAt = m.index + m[0].search(/[—–]/);
     const dash = text[dashAt];
-    const before = text[dashAt-1] || '', after = text[dashAt+1] || '';
-    const beforeNonSpace = text.slice(0, dashAt).match(/(\S)\s*$/)?.[1] || '';
-    const afterNonSpace = text.slice(dashAt + 1).match(/^\s*(\S)/)?.[1] || '';
-    if (dash === '–' && (
-      (/[\p{L}\p{N}]/u.test(before) && /[\p{L}\p{N}]/u.test(after)) ||
-      (/\d/.test(beforeNonSpace) && /\d/.test(afterNonSpace))
-    )) continue;
-    const safe = safeDashFix(text, m.index, dashAt, m.index + m[0].length);
-    const end = safe?.end || m.index + m[0].length;
-    marks.push({ start:m.index, end, text:text.slice(m.index, end), cat:"punct",
-      label:"Em dash", fix:safe?.fix,
-      msg:safe
-        ? "This dash joins clauses in a pattern that can be repaired locally with standard punctuation."
-        : "AI prose leans on dashes to bolt clauses together. Review the sentence and choose a comma, full stop or recast only if the dash is acting as glue." });
+    if (compactRangeDash(text, dashAt, dash)) continue;
+    marks.push({ start:m.index, end:m.index + m[0].length, text:m[0], cat:"punct",
+      label:"Em dash", fix:" - ",
+      msg:"This em or non-range en dash can be normalised locally to a spaced keyboard dash without changing the surrounding wording." });
   }
 
   // frame: throat-clearing openers
@@ -1978,12 +1945,34 @@ function scan(text) {
   // punct: mid-sentence colon splice
   re = /(?<=[a-zA-Z]): (?=[A-Za-z])/g;
   const COLON_OK = /\b(said|says|asked|replied|wrote|reads?|adds?|added|warns?|notes?|note|tip|e\.?g|i\.?e|example|titled|caption|reminder|remember)$/i;
+  const looksLikeTitleColon = colonAt => {
+    const lineStart = text.lastIndexOf('\n', colonAt - 1) + 1;
+    const nextBreak = text.indexOf('\n', colonAt + 2);
+    const lineEnd = nextBreak < 0 ? text.length : nextBreak;
+    const line = text.slice(lineStart, lineEnd).trim();
+    if (!line || line.length > 140 || /[.!?;]/.test(line)) return false;
+    const relativeColon = colonAt - lineStart - (text.slice(lineStart, lineEnd).length - text.slice(lineStart, lineEnd).trimStart().length);
+    const leftWords = line.slice(0, relativeColon).match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || [];
+    const rightWords = line.slice(relativeColon + 1).match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || [];
+    if (leftWords.length < 2 || rightWords.length < 2 || leftWords.length + rightWords.length > 18) return false;
+    const minor = /^(?:a|an|and|as|at|but|by|for|from|in|into|nor|of|on|or|over|per|the|to|vs|with)$/i;
+    const significant = [...leftWords, ...rightWords].filter(word => !minor.test(word));
+    const titleCase = significant.filter(word => /^\p{Lu}/u.test(word) || /^[A-Z0-9-]+$/.test(word));
+    return significant.length >= 3 && titleCase.length / significant.length >= .75;
+  };
+  const looksLikeLabelColon = colonAt => {
+    const lineStart = text.lastIndexOf('\n', colonAt - 1) + 1;
+    const label = text.slice(lineStart, colonAt).trim();
+    return /^[A-Z][^:\n.!?]{0,30}$/.test(label) && label.split(/\s+/).length <= 3;
+  };
   while ((m = re.exec(text))) {
     if (COLON_OK.test(text.slice(Math.max(0, m.index-12), m.index))) continue; // "he said: …", "e.g: …"
     if (/^["'“‘]/.test(text.slice(m.index+2, m.index+3))) continue;            // colon introducing a quote
+    if (looksLikeTitleColon(m.index)) continue;                               // title/subtitle separator
+    if (looksLikeLabelColon(m.index)) continue;                               // separate review-only "Label:" rule
     marks.push({ start:m.index, end:m.index+2, text:": ", cat:"punct",
-      label:"Colon splice",
-      msg:"A colon may be welding two claims, but replacing it with a comma can create a comma splice. Review both clauses and recast or separate them if needed." });
+      label:"Colon splice", fix:", ",
+      msg:"This colon matches the configured splice pattern and can be replaced locally with a comma without changing the surrounding words." });
   }
 
   // rhythm: elided predicate ("…because house prices are.")
@@ -2482,7 +2471,7 @@ function applyMode(){
   $('fixAllLbl').textContent = 'Fix all';
   $('btnFixAll').title = cloud
     ? 'Fix every current flag with minimal, context-aware edits using your selected AI provider'
-    : 'Apply safe local fixes, including structurally clear em dashes, semicolons and sentence splices. Review contextual flags in the sidebar or switch to Rules + AI.';
+    : 'Apply local fixes, including normalising every em dash and non-range en dash to a spaced keyboard dash and replacing flagged colon splices with commas. Structurally clear semicolons and sentence splices are also fixed locally.';
   hideTip();
 }
 const CAT = {
@@ -5296,6 +5285,78 @@ Return ONLY the complete corrected passage, with no preamble, quotation marks or
   return { text:proposed, bounds, replacement };
 }
 
+function fixAllGroupAttemptKey(group, source){
+  return group.marks
+    .map(mark => flagAttemptKey(mark, source))
+    .sort()
+    .join('\u241e');
+}
+
+async function proposeFlagGroupFix(source, group, onRetry){
+  if (group.marks.length === 1) return proposeSingleFlagFix(source, group.marks[0], onRetry);
+  const marks = [...group.marks].sort((a,b) => a.start - b.start);
+  const passage = source.slice(group.start, group.end);
+  const flagList = marks.map((mark, index) => {
+    const ruleId = LABEL2RULE[mark.label] || '';
+    const instruction = RULES.find(([id]) => id === ruleId)?.[2] || mark.msg;
+    return `${index + 1}. ${mark.label}; matched ${JSON.stringify(mark.text)}; context ${JSON.stringify(scannerFlagContext(mark, source))}; standard: ${instruction}`;
+  }).join('\n');
+  const punctuationDirections = [];
+  if (marks.some(mark => mark.label === 'Em dash')) {
+    punctuationDirections.push('Remove every listed em or en dash. Treat paired dashes as one parenthetical construction: use commas or brackets only when grammatical, or make the smallest sentence-level recast needed to preserve the relationship.');
+  }
+  if (marks.some(mark => mark.label === 'Semicolon splice')) {
+    punctuationDirections.push('Remove every listed semicolon using a full stop, comma plus conjunction, or another minimal grammatical repair.');
+  }
+  if (marks.some(mark => mark.label === 'Colon splice' || mark.label === 'Label-colon opener')) {
+    punctuationDirections.push('Repair every listed colon in context; do not create a comma splice, fragment or false title treatment.');
+  }
+  const content = `Fix all ${marks.length} listed scanner flags in this one passage. They overlap the same sentence or construction, so resolve them together rather than editing one punctuation mark in isolation. Make the smallest grammatical, source-faithful edit. Preserve every fact and all unflagged material. A correction is required for every listed flag; return neither an explanation nor the original unchanged.
+
+FLAGS:
+${flagList}
+${punctuationDirections.join('\n')}
+${voiceBlock(2)}
+
+PASSAGE:
+<<<
+${passage}
+>>>
+
+Return ONLY the complete corrected passage, with no preamble, quotation marks or fences.`;
+
+  const out = await callLLMWithRetry(
+    [{ role:'user', content }],
+    editorSystemPrompt(),
+    onRetry
+  );
+  const core = (out || '').replace(/^```[a-z]*\n?|```$/g,'').trim();
+  if (!core) throw new Error('The model returned an empty grouped autofix.');
+  validateFlagEdit(passage, core, marks.length, 'The grouped autofix');
+  if (passage.length > 200 && (core.length < passage.length * .55 || core.length > passage.length * 1.8)) {
+    throw new Error('The grouped autofix changed too much text.');
+  }
+  const leading = passage.match(/^\s*/)?.[0] || '';
+  const trailing = passage.match(/\s*$/)?.[0] || '';
+  const replacement = leading + core + trailing;
+  if (replacement === passage) throw new Error('The model returned the original wording unchanged.');
+
+  const beforePassageMarks = scan(passage);
+  const afterPassageMarks = scan(replacement);
+  const requestedByLabel = new Map();
+  for (const mark of marks) requestedByLabel.set(mark.label, (requestedByLabel.get(mark.label) || 0) + 1);
+  for (const [label, requested] of requestedByLabel) {
+    const beforeCount = beforePassageMarks.filter(mark => mark.label === label).length;
+    const afterCount = afterPassageMarks.filter(mark => mark.label === label).length;
+    if (afterCount > Math.max(0, beforeCount - requested)) {
+      throw new Error(`The model did not resolve every grouped ${label.toLowerCase()} flag.`);
+    }
+  }
+
+  const proposed = source.slice(0, group.start) + replacement + source.slice(group.end);
+  return { text:proposed, bounds:{ start:group.start, end:group.end }, replacement };
+}
+
 function applyRemainingAutofixes(text){
   const marks = scan(text)
     .filter(mark => hasSafeFix(mark) || typeof mark.suggestion === 'string')
@@ -5434,21 +5495,23 @@ async function proposeFlagEdits(){
   const originalMarks = state.marks.map(mark => ({ ...mark }));
   let proposed = applyRemainingAutofixes(originalText);
   const initialContextMarks = scan(proposed).filter(autofixNeedsAI);
-  const failedKeys = new Set();
+  const initialGroups = flagEditGroups(proposed, initialContextMarks);
+  const failedGroupKeys = new Set();
   const failures = [];
   let providerFailure = '';
   try {
     for (let attempt = 0; attempt < initialContextMarks.length; attempt++) {
       const currentMarks = scan(proposed).filter(autofixNeedsAI);
-      const mark = currentMarks.find(item => !failedKeys.has(flagAttemptKey(item, proposed)));
-      if (!mark) break;
-      const flagProgress = `context flag ${attempt + 1} of ${initialContextMarks.length}`;
-      busy(true, `Fixing ${flagProgress}`);
+      const currentGroups = flagEditGroups(proposed, currentMarks);
+      const group = currentGroups.find(item => !failedGroupKeys.has(fixAllGroupAttemptKey(item, proposed)));
+      if (!group) break;
+      const groupProgress = `context passage ${Math.min(attempt + 1, initialGroups.length)} of ${initialGroups.length}`;
+      busy(true, `Fixing ${groupProgress}`);
       try {
-        const result = await proposeSingleFlagFix(
+        const result = await proposeFlagGroupFix(
           proposed,
-          mark,
-          waitMs => busy(true, `Provider busy. Retrying ${flagProgress} in ${Math.ceil(waitMs/1000)} seconds`)
+          group,
+          waitMs => busy(true, `Provider busy. Retrying ${groupProgress} in ${Math.ceil(waitMs/1000)} seconds`)
         );
         proposed = applyRemainingAutofixes(result.text);
       } catch(flagError) {
@@ -5456,8 +5519,12 @@ async function proposeFlagEdits(){
           providerFailure = flagError.message || 'The selected AI provider could not be reached.';
           break;
         }
-        failedKeys.add(flagAttemptKey(mark, proposed));
-        failures.push({ label:mark.label, message:flagError.message || 'No safe edit was returned.' });
+        failedGroupKeys.add(fixAllGroupAttemptKey(group, proposed));
+        failures.push({
+          labels:group.marks.map(mark => mark.label),
+          count:group.marks.length,
+          message:flagError.message || 'No safe edit was returned.'
+        });
       }
     }
     if (state.text !== originalText || state.docId !== originalDocId) {
@@ -5476,7 +5543,14 @@ async function proposeFlagEdits(){
       : `All ${originalMarks.length} requested flags have safe fixes in this proposal. Nothing changes until you accept.`;
     const details = [];
     if (providerFailure) details.push(`${providerFailure} Local fixes are still shown below.`);
-    if (failures.length) details.push(`${failures.length} context-dependent flag${failures.length === 1 ? '' : 's'} did not return a safe edit and remain available for review.`);
+    if (failures.length) {
+      const failedFlagCount = failures.reduce((total, failure) => total + failure.count, 0);
+      const reasons = [...new Set(failures.map(failure => failure.message
+        .replace(/\s*Nothing was changed\.?$/i, '')
+        .replace(/[.]$/,'')
+      ))].slice(0,2);
+      details.push(`${failedFlagCount} context-dependent flag${failedFlagCount === 1 ? '' : 's'} across ${failures.length} passage${failures.length === 1 ? '' : 's'} did not return a safe edit and remain available for review.${reasons.length ? ` Rejected because: ${reasons.join('; ')}.` : ''}`);
+    }
     const note = [summary, ...details].join(' ');
     showDiff(originalText, proposed, 'fixAll', note);
   } catch(err) {
