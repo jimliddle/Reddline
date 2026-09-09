@@ -86,6 +86,10 @@ Voice similarity is a style comparison, not proof of authorship. Samples stay lo
 
 Documents, versions, chat, voice samples and settings are kept in IndexedDB (in the browser) where the browser permits it. There is no server, any state is stored in the client browser. The header reports whether changes are saved, still saving, not saved, or available for the current session only.
 
+Documents are saved individually. Saving in one tab cannot replace documents created in another. If two tabs edit the same document, Reddline keeps the newer saved draft and saves the competing edit as a separate document named “(conflict copy)”, including its chat and version history. A notice points you to both drafts in Docs. Changes from other tabs never replace text under your cursor.
+
+Existing documents migrate automatically on first use of this version. Reload older Reddline tabs before continuing to edit so they use the updated save system.
+
 - Recent full version snapshots are kept for important operations such as imports, Fix all, AI rewrites and restores.
 - Ordinary editing uses bounded, compact undo entries rather than retaining unlimited full document copies.
 - **Settings → Export complete backup** creates a JSON backup of the document library, versions, chat, scanner settings and voice profiles.
@@ -143,6 +147,15 @@ Serving the folder over HTTP(S) is recommended because browsers apply additional
 ## Contributing
 
 Contributions are welcome. Changes to scanner rules should include positive and negative cases. Every deterministic automatic replacement also needs a grammatical output test. Context dependent transformations should remain Review actions rather than being labelled safe.
+
+The application still runs without a build step or installed packages. To run the development regression tests with Node.js 18 or later:
+
+```bash
+npm ci
+npm test
+```
+
+After editing JavaScript, run `npm run update-script-hashes` to update the Content Security Policy and the integrity hash for `document-store.js`, then run the tests. The document tests cover separate tabs, conflicting edits, in-flight saves, deletion, backup restore, migration, and failed transactions.
 
 Please do not put API keys, private documents, voice samples or sensitive provider responses in an issue or test fixture.
 

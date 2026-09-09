@@ -1,0 +1,11 @@
+{
+  "name": "reddline",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "update-script-hashes": "node scripts/update-script-hashes.cjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.5"
+  }
+}
