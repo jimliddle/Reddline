@@ -25,8 +25,8 @@
 <meta name="twitter:title" content="Reddline: AI Writing Pattern Detector and Style Editor">
 <meta name="twitter:description" content="Spot AI-style writing patterns, understand every flag and revise while preserving your voice.">
 <meta name="twitter:image" content="https://reddline.ai/reddline-social.png">
-<!-- If the inline JavaScript changes, recompute and update its script-src SHA-256 hash. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-/Hs21W79+giTP0f6P21F3CjVbDLhdARr5tkh4ESiuJ4=' 'sha256-GTZ3gU34V17O9a7OSHXyADDfxUM01tdXbsPENHeMeLQ='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
+<!-- After changing JavaScript, run: node scripts/update-script-hashes.cjs -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-GTZ3gU34V17O9a7OSHXyADDfxUM01tdXbsPENHeMeLQ=' 'sha256-yFf4xeX3NsV087DS+z1GqFiPpyymUdgF0oQKOUOU3Cs=' 'sha256-lJGypSLi6fh58BEop9At1sWQrgwONYvtEGaBff7T7I0='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
 <title>Reddline: AI Writing Pattern Detector and Style Editor</title>
 <script type="application/ld+json">
 {
@@ -1266,6 +1266,7 @@
   </div>
 </div>
 
+<script src="document-store.js" integrity="sha256-lJGypSLi6fh58BEop9At1sWQrgwONYvtEGaBff7T7I0=" crossorigin="anonymous"></script>
 <script>
 /* =========================================================================
    Storage adapter.
@@ -1278,7 +1279,7 @@
    ========================================================================= */
 const Store = (() => {
   const mem = new Map();
-  let db = null, idbOK = false, lsOK = false, kek = null, cryptoOK = false;
+  let db = null, idbOK = false, lsOK = false, kek = null, cryptoOK = false, documentStore = null;
 
   try { localStorage.setItem('__rl_t','1'); localStorage.removeItem('__rl_t'); lsOK = true; } catch(e){}
 
@@ -1380,15 +1381,21 @@ const Store = (() => {
     mem.delete('keys');
     if (lsOK) try { ['rl_keys','rl_keys_plain','rl_api_key'].forEach(k => localStorage.removeItem(k)); } catch(e){}
   }
-  async function clearData(){
-    const keys = ['doc','docs','chat','voice'];
-    keys.forEach(k => mem.delete(k));
-    return idbOK
-      ? idbWrite(st => keys.forEach(k => st.delete(k)))
-      : { ok:true, durable:false };
+  const documents = () => documentStore || (documentStore = ReddlineDocuments.create(db));
+  const loadDocs = () => documents().load();
+  const saveDocs = changes => documents().save(changes);
+  async function replaceDocs(docs, entries=[], removeKeys=[]){
+    const result = await documents().replace(docs, entries, removeKeys);
+    if (result.ok) {
+      entries.forEach(([key, value]) => mem.set(key, value));
+      ['doc','docs','chat', ...removeKeys].forEach(key => mem.delete(key));
+    }
+    return result;
   }
+  const clearData = () => replaceDocs([], [], ['voice']);
 
-  return { open, get, set, setMany, del, setKeys, getKeys, clearKeys, clearData, status: () => ({ idbOK, lsOK, cryptoOK }) };
+  return { open, get, set, setMany, del, setKeys, getKeys, clearKeys, clearData,
+    loadDocs, saveDocs, replaceDocs, status: () => ({ idbOK, lsOK, cryptoOK }) };
 })();
 
 /* =========================================================================
@@ -2169,7 +2176,16 @@ function docTitle(t){
   const line = (t.split('\n').find(x => x.trim()) || 'Untitled').replace(/^#+\s*/,'').trim();
   return line.length > 48 ? line.slice(0,46) + '…' : (line || 'Untitled');
 }
-let docsPersistTimer = null, docsPersistSeq = 0, lastSaveError = '';
+let docsPersistTimer = null, docsWritePromise = null, lastSaveError = '';
+let docsChangeSequence = 0, documentsReady = false, documentsRefreshing = false, documentsGeneration = 0;
+let documentsRefreshPending = false;
+const dirtyDocuments = new Map(), deletedDocuments = new Map();
+const externalDocumentNotices = new Map();
+let documentChannel = null;
+try { documentChannel = new BroadcastChannel('reddline-documents'); } catch(e){}
+function notifyDocumentChanges(){
+  try { documentChannel?.postMessage('changed'); } catch(e){}
+}
 let lastHistoryLimitNotice = 0;
 function setSaveState(kind, text, detail=''){
   const el = $('saveState');
@@ -2200,27 +2216,141 @@ async function persistValue(key, value){
   setSaveState('saving', 'Saving…');
   return reportWriteResult(await Store.set(key, value));
 }
-async function writeDocsNow(){
+function writeDocsNow(){
   clearTimeout(docsPersistTimer);
   docsPersistTimer = null;
-  const seq = ++docsPersistSeq;
-  const result = await Store.set('docs', docs);
-  if (seq !== docsPersistSeq) return result;
-  return reportWriteResult(result);
+  if (docsWritePromise) return docsWritePromise;
+  if (!documentsReady) return Promise.resolve({ ok:false, durable:false, error:new Error('Documents have not finished loading. Reload before editing.') });
+  docsWritePromise = (async () => {
+    let result = { ok:true, durable:Store.status().idbOK };
+    while (dirtyDocuments.size || deletedDocuments.size) {
+      const changes = [];
+      for (const [id, sequence] of dirtyDocuments) {
+        const document = docs.find(item => item.id === id);
+        if (document) changes.push({ id, sequence, baseRevision:document._revision || null,
+          document:structuredClone(document) });
+        else dirtyDocuments.delete(id);
+      }
+      for (const [id, deletion] of deletedDocuments) changes.push({ id, ...deletion, deleted:true });
+      if (!changes.length) break;
+      result = await Store.saveDocs(changes);
+      if (!result.ok) break; // Retain pending edits for an explicit retry or the next edit.
+      for (const saved of result.results) {
+        const sent = changes.find(change => change.id === saved.id);
+        if (saved.deleted) {
+          if (deletedDocuments.get(saved.id)?.sequence === sent.sequence) deletedDocuments.delete(saved.id);
+          if (saved.conflict && saved.current) {
+            if (!docs.some(document => document.id === saved.id)) docs.push(saved.current);
+            toast('That document changed in another tab and was kept. Review it before deleting.');
+          }
+          continue;
+        }
+        const local = docs.find(document => document.id === saved.id);
+        // A delete queued while this write was in flight must use its new revision.
+        const deletion = deletedDocuments.get(saved.id);
+        if (deletion) {
+          deletedDocuments.delete(saved.id);
+          deletedDocuments.set(saved.document.id, { ...deletion, baseRevision:saved.document._revision });
+        }
+        if (!local) continue;
+        const pendingSequence = dirtyDocuments.get(saved.id);
+        local._revision = saved.document._revision;
+        if (saved.conflict) {
+          const copy = ReddlineDocuments.copyDocument(local, saved.document.id);
+          copy.name = saved.document.name;
+          copy.customName = true;
+          copy.updated = saved.document.updated;
+          Object.assign(local, copy);
+          if (state.docId === saved.id) {
+            state.docId = local.id;
+            capturedRewriteSelection = null;
+            pendingChatTarget = null;
+          }
+          if (histories[saved.id]) { histories[local.id] = histories[saved.id]; delete histories[saved.id]; }
+          if (saved.current) docs.push(saved.current);
+          externalDocumentNotices.delete(saved.id);
+          toast(`Another tab changed this document. Your edits were saved as “${local.name}”. Both drafts are available in Docs.`);
+        }
+        dirtyDocuments.delete(saved.id);
+        if (pendingSequence !== sent.sequence) dirtyDocuments.set(local.id, pendingSequence);
+      }
+      notifyDocumentChanges();
+    }
+    return reportWriteResult(result);
+  })().finally(() => {
+    docsWritePromise = null;
+    if (documentsRefreshPending || $('docsDrawer').classList.contains('show')) refreshDocuments();
+  });
+  return docsWritePromise;
 }
-function persistDocs(immediate=false){
+function persistDocs(immediate=false, docId=state.docId){
+  if (docId != null) dirtyDocuments.set(docId, ++docsChangeSequence);
   setSaveState('saving', 'Saving…');
   clearTimeout(docsPersistTimer);
   if (immediate) return writeDocsNow();
   docsPersistTimer = setTimeout(writeDocsNow, 120);
 }
 function flushDocsPersist(){
-  return docsPersistTimer ? writeDocsNow() : Promise.resolve({ ok:true, durable:Store.status().idbOK });
+  return docsWritePromise || dirtyDocuments.size || deletedDocuments.size
+    ? writeDocsNow() : Promise.resolve({ ok:true, durable:Store.status().idbOK });
+}
+async function refreshDocuments(){
+  if (!documentsReady) return;
+  if (documentsRefreshing || docsWritePromise || dirtyDocuments.size || deletedDocuments.size) {
+    documentsRefreshPending = true;
+    return;
+  }
+  documentsRefreshPending = false;
+  documentsRefreshing = true;
+  const generation = documentsGeneration;
+  try {
+    const result = await Store.loadDocs();
+    if (!result.ok || generation !== documentsGeneration || docsWritePromise || dirtyDocuments.size || deletedDocuments.size) return;
+    const active = docs.find(document => document.id === state.docId);
+    const latest = result.documents.find(document => document.id === state.docId);
+    docs = result.documents;
+    // Do not replace text, selections, undo history, or an AI proposal under the
+    // writer's cursor. A subsequent edit forks this stale revision safely.
+    if (active) {
+      docs = docs.filter(document => document.id !== active.id);
+      docs.push(active);
+      if (active._revision !== latest?._revision) {
+        const notice = latest?._revision || 'deleted';
+        if (externalDocumentNotices.get(active.id) !== notice) {
+          externalDocumentNotices.set(active.id, notice);
+          toast('This document changed in another tab. If you keep editing, your changes will be saved as a separate copy.');
+        }
+      }
+    }
+    if ($('docsDrawer').classList.contains('show') && !editingDocId) renderDocList();
+  } finally {
+    documentsRefreshing = false;
+    if (documentsRefreshPending && !docsWritePromise && !dirtyDocuments.size && !deletedDocuments.size) refreshDocuments();
+  }
+}
+if (documentChannel) documentChannel.onmessage = () => refreshDocuments();
+addEventListener('focus', () => refreshDocuments());
+function backupDocumentCopies(stored){
+  const copies = structuredClone(stored);
+  // Include unsaved local work if a quota or other write failure prevented a
+  // flush. Keep any competing saved draft as well, under a separate identity.
+  for (const local of docs.filter(document => dirtyDocuments.has(document.id))) {
+    const index = copies.findIndex(document => document.id === local.id);
+    if (index < 0) copies.push(structuredClone(local));
+    else if (copies[index]._revision === local._revision) copies[index] = structuredClone(local);
+    else {
+      const copy = ReddlineDocuments.copyDocument(local, ReddlineDocuments.newId());
+      copy.name = `${local.name || 'Untitled'} (unsaved copy)`;
+      copy.customName = true;
+      copies.push(copy);
+    }
+  }
+  return copies;
 }
 function ensureDoc(){
   let d = docs.find(x => x.id === state.docId);
   if (!d) {
-    d = { id: Date.now() + Math.random().toString(36).slice(2,6), name:'Untitled', text:'', updated:Date.now(), pinned:false, customName:false, dismissed:[], voiceProfileId:state.voiceProfileId };
+    d = { id: ReddlineDocuments.newId(), name:'Untitled', text:'', updated:Date.now(), pinned:false, customName:false, dismissed:[], voiceProfileId:state.voiceProfileId };
     docs.unshift(d);
     state.docId = d.id;
   }
@@ -2304,9 +2434,13 @@ function newDoc(){
   renderChatLog();
 }
 function deleteDoc(id){
+  const document = docs.find(item => item.id === id);
+  if (!document) return;
+  dirtyDocuments.delete(id);
+  deletedDocuments.set(id, { baseRevision:document._revision || null, sequence:++docsChangeSequence });
   docs = docs.filter(x => x.id !== id);
   delete histories[id];
-  persistDocs();
+  persistDocs(false, null);
   if (state.docId === id) {
     const next = sortedDocs()[0];
     if (next) openDoc(next.id);
@@ -2321,7 +2455,7 @@ function snapshotEntry(d, label){
   d.versions = d.versions || [];
   d.versions.unshift({ ts: Date.now(), text: d.text, label });
   if (d.versions.length > 10) d.versions.length = 10;
-  persistDocs();
+  persistDocs(false, d.id);
   return true;
 }
 function snapshotDoc(label){
@@ -2346,7 +2480,7 @@ const ICONS = {
   bin:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>',
   clock:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 };
-function openDrawer(){ renderDocList(); $('drawerBack').classList.add('show'); $('docsDrawer').classList.add('show'); }
+function openDrawer(){ renderDocList(); $('drawerBack').classList.add('show'); $('docsDrawer').classList.add('show'); refreshDocuments(); }
 function closeDrawer(){ $('drawerBack').classList.remove('show'); $('docsDrawer').classList.remove('show'); editingDocId = null; armedDelId = null; }
 
 function renderDocList(){
@@ -2402,7 +2536,7 @@ function renderDocList(){
   });
   list.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
     const d = docs.find(x => x.id === b.dataset.pin);
-    d.pinned = !d.pinned; persistDocs(); renderDocList();
+    d.pinned = !d.pinned; persistDocs(false, d.id); renderDocList();
   });
   list.querySelectorAll('[data-vers]').forEach(b => b.onclick = () => {
     expandedVerId = expandedVerId === b.dataset.vers ? null : b.dataset.vers;
@@ -2429,7 +2563,7 @@ function renderDocList(){
       if (d) {
         if (v && v !== docTitle(d.text)) { d.name = v; d.customName = true; }
         else { d.customName = false; d.name = docTitle(d.text); }
-        persistDocs();
+        persistDocs(false, d.id);
       }
       editingDocId = null; renderDocList();
     };
@@ -6416,12 +6550,14 @@ $('voiceProfileDelete').onclick = () => {
   resetVoiceProfileDelete();
   voice.profiles = voice.profiles.filter(item => item.id !== deletedId);
   docs.forEach(doc => {
-    if (doc.voiceProfileId === deletedId) doc.voiceProfileId = DEFAULT_VOICE_PROFILE_ID;
+    if (doc.voiceProfileId === deletedId) {
+      doc.voiceProfileId = DEFAULT_VOICE_PROFILE_ID;
+      persistDocs(false, doc.id);
+    }
   });
   state.voiceProfileId = DEFAULT_VOICE_PROFILE_ID;
   invalidateVoiceFingerprint();
   persistVoiceLibrary();
-  persistDocs();
   render();
   toast(`Voice profile “${deletedName}” deleted`);
 };
@@ -6644,14 +6780,14 @@ const BACKUP_VERSION = 1;
 const MAX_BACKUP_BYTES = 50 * MiB;
 const MAX_BACKUP_TEXT_CHARS = 40000000;
 
-function backupPayload(){
+function backupPayload(documentCopies=docs){
   return {
     format:BACKUP_FORMAT,
     version:BACKUP_VERSION,
     exportedAt:new Date().toISOString(),
     apiKeysIncluded:false,
     currentDocId:state.docId,
-    docs,
+    docs:documentCopies,
     voiceProfiles:voice.profiles,
     voiceSamples:voice.samples,
     rewritePreferences:rewritePreferencesPayload(),
@@ -6766,7 +6902,9 @@ function normaliseBackup(raw){
 $('exportBackupBtn').onclick = async () => {
   syncEditorText();
   await flushDocsPersist();
-  const json = JSON.stringify(backupPayload());
+  const saved = await Store.loadDocs();
+  const copies = saved.ok ? backupDocumentCopies(saved.documents) : docs;
+  const json = JSON.stringify(backupPayload(copies));
   download(new Blob([json], { type:'application/json;charset=utf-8' }),
     `reddline-backup-${new Date().toISOString().slice(0,10)}.json`);
   toast('Complete backup exported; API keys were not included');
@@ -6789,11 +6927,9 @@ $('backupFileInput').onchange = async e => {
     );
     if (!agreed) return;
 
-    clearTimeout(docsPersistTimer);
-    docsPersistTimer = null;
-    docsPersistSeq++;
-    const result = await Store.setMany([
-      ['docs', restored.docs],
+    await flushDocsPersist();
+    documentsGeneration++;
+    const result = await Store.replaceDocs(restored.docs, [
       ['voice', { profiles:restored.voiceProfiles, samples:restored.voiceSamples }],
       ['rewritePreferences', restored.rewritePreferences],
       ['mode', restored.settings.mode],
@@ -6805,7 +6941,10 @@ $('backupFileInput').onchange = async e => {
     ]);
     if (!result.ok) throw result.error || new Error('Browser storage rejected the restored backup.');
 
-    docs = restored.docs;
+    dirtyDocuments.clear();
+    deletedDocuments.clear();
+    externalDocumentNotices.clear();
+    docs = result.documents;
     histories = {};
     voice.profiles = restored.voiceProfiles;
     voice.samples = restored.voiceSamples;
@@ -6834,6 +6973,7 @@ $('backupFileInput').onchange = async e => {
     renderChatLog();
     renderRewritePreferences();
     $('settingsBack').classList.remove('show');
+    notifyDocumentChanges();
     toast('Backup restored; API keys were left unchanged');
   } catch(error) {
     toast(error.message || 'Could not restore that backup');
@@ -6852,10 +6992,13 @@ function armButton(btn, label, fn){
   };
 }
 armButton($('clearDocsBtn'), 'Clear saved documents', async () => {
-  clearTimeout(docsPersistTimer);
-  docsPersistTimer = null;
-  docsPersistSeq++;
+  await flushDocsPersist();
+  documentsGeneration++;
   const result = await Store.clearData();
+  if (!result.ok) { reportWriteResult(result); return; }
+  dirtyDocuments.clear();
+  deletedDocuments.clear();
+  externalDocumentNotices.clear();
   docs = []; state.docId = null; state.text = '';
   histories = {}; state.history = []; state.dismissed = new Set();
   voice.profiles = [{ id:DEFAULT_VOICE_PROFILE_ID, name:'General' }];
@@ -6865,6 +7008,7 @@ armButton($('clearDocsBtn'), 'Clear saved documents', async () => {
   renderChatLog();
   rescan();
   reportWriteResult(result);
+  notifyDocumentChanges();
   if (result.ok) toast('All documents, chat and voice data removed from this browser');
 });
 armButton($('clearKeysBtn'), 'Remove API keys', () => {
@@ -6885,6 +7029,7 @@ function flushEditingAndPersistence(){
 addEventListener('pagehide', flushEditingAndPersistence);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushEditingAndPersistence();
+  else refreshDocuments();
 });
 
 /* ---------- boot: restore persisted state if the environment allows ---------- */
@@ -6892,6 +7037,7 @@ $('modeRules').onclick = () => setMode('rules');
 $('modeAI').onclick = () => setMode('ai');
 
 (async () => {
+  document.body.inert = true;
   await Store.open();
   setSaveState(Store.status().idbOK ? '' : 'memory',
     Store.status().idbOK ? 'Saved locally' : 'Session only',
@@ -6934,31 +7080,24 @@ $('modeAI').onclick = () => setMode('ai');
     }
   }
 
-  const savedDocs = await Store.get('docs');
-  if (Array.isArray(savedDocs) && savedDocs.length) docs = savedDocs;
-  else {
-    const legacy = await Store.get('doc'); // migrate pre-library saves
-    if (legacy && legacy.trim()) {
-      docs = [{ id:'legacy', name:docTitle(legacy), text:legacy, updated:Date.now() }];
-      const saved = await persistDocs(true);
-      if (saved.ok) reportWriteResult(await Store.del('doc'));
-    }
+  const savedDocs = await Store.loadDocs();
+  if (!savedDocs.ok) {
+    reportWriteResult(savedDocs);
+    toast('Saved documents could not be opened. Reload before editing; the stored drafts have been kept.');
+    return;
   }
+  documentsReady = true;
+  docs = savedDocs.documents;
   if (docs.length) {
     const latest = docs.slice().sort((a,b) => b.updated - a.updated)[0];
     state.docId = latest.id; state.text = latest.text;
     state.voiceProfileId = voice.profiles.some(profile => profile.id === latest.voiceProfileId)
       ? latest.voiceProfileId : DEFAULT_VOICE_PROFILE_ID;
     state.dismissed = new Set(Array.isArray(latest.dismissed) ? latest.dismissed : []);
-    const legacyChat = await Store.get('chat'); // migrate pre-library global chat
-    if (Array.isArray(legacyChat) && legacyChat.length && !(latest.chat||[]).length) {
-      latest.chat = legacyChat;
-      const saved = await persistDocs(true);
-      if (saved.ok) reportWriteResult(await Store.del('chat'));
-    }
     rescan();
   } else render();
   renderChatLog();
+  document.body.inert = false;
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5c5a550815b04b1ebb4608f139cbb74a"}'></script><!-- End Cloudflare Web Analytics -->
