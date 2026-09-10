@@ -35,6 +35,8 @@ Choose **Rules only** in the header.
 4. Use Fix all to apply the fixes that can be made safely without provider context. Context-dependent flags remain available for individual review.
 5. Copy the result or export it as text or Word.
 
+Dismiss applies to the selected occurrence. Fix all skips dismissed passages in both modes, even when fixes elsewhere move them in the document. AI autofixes preserve dismissed wording inside the same passage; a response that removes or changes its protected placeholder is rejected. The review counts show only active findings. If you change your dismissals while a proposal is being prepared or reviewed, run Fix all again to use the new choices.
+
 In Rules only mode, document analysis and voice comparison stay in the browser. No document or voice text is sent to an AI provider.
 
 ## Use it with AI
