@@ -15,6 +15,7 @@ Reddline is a writing aid, not an authorship test. A match means that a configur
 - Supports focused Autofix, Review and Dismiss workflows.
 - Runs its deterministic scanner entirely in the browser.
 - Optionally uses Claude, ChatGPT or Gemini for context dependent fixes, rewrites and Editor chat.
+- Optionally samples AI continuations to highlight reproducible wording with **Analyse text predictability**.
 - Builds separate voice profiles for different registers from your own samples.
 - Compares sentence rhythm and other style signals with the selected voice profile.
 - Imports DOCX, PDF, Markdown and plain text.
@@ -60,6 +61,38 @@ When an AI feature is invoked, the relevant document passage is sent to the sele
 AI rewrites are source anchored. Reddline asks the model for edits against identified source units rather than accepting an unconstrained replacement document. It rejects malformed edits and checks for lost headings, document markers, paragraph structure, unsupported numbers, excessive word loss and overly broad replacements. Every accepted proposal is shown as a diff before it changes the document.
 
 These checks reduce risk; they do not make model output infallible. Review proposed changes before accepting them.
+
+## Analyse text predictability (experimental)
+
+In **Rules + AI**, open **Flags → Analyse text predictability**. Choose an analysis provider and model independently of the rewriting model. The provider uses its existing key from Settings; analysis does not require a server or additional JavaScript dependencies.
+
+1. Analyse the document or select at least 160 words before opening the dialog.
+2. Choose one or up to three passages and five or ten continuations per passage. The default is one passage and five continuations. Review the request count and output-token ceiling before starting; provider charges apply.
+3. Reddline samples non-overlapping windows of up to 400 words, using the first half of each as context and keeping its original continuation out of that request. One window is centred; multiple windows are spread across the selected scope. Only these windows are checked, not every sentence in the document.
+4. Each independent API request receives the same neutral continuation prompt for that passage. Voice samples, editor instructions, the withheld continuation and chat history are excluded. Requests run sequentially, with a 90-second timeout and a ceiling of 1,024 output tokens per request. There are no automatic retries.
+5. Browser JavaScript compares the original continuation with each generated continuation. Results highlight shared phrases and report how many continuations contained each phrase. Generated comparisons never replace the article automatically. **Review a rewrite of this passage** opens the existing selection rewrite workflow using the writing provider; its proposal still requires acceptance.
+
+Cancel or close the dialog to stop further requests. Already submitted requests may still incur charges. Incomplete, empty, too-short and prefix-echo responses are not scored; earlier successful comparisons remain visible as partial results. Editing or switching documents invalidates the result and cancels a running analysis. The analysis preferences are saved locally and included in complete backups. Results and comparison text stay in memory for the current session; **Export analysis** saves an optional JSON report containing the sampled text, prompts, responses, settings, usage reported by the provider and overlap measurements. It excludes credentials and the full source document.
+
+### What the measurement means
+
+This is an adaptation of [DNA-GPT's black-box regeneration method](https://arxiv.org/abs/2305.17359). The weighted overlap index is the mean, across continuations, of `n × ln(n) × shared_unique_ngrams / (continuation_word_count × original_unique_ngrams)` summed over n-gram lengths 4 through 25. Words are Unicode-normalised and case-insensitive; punctuation is ignored and apostrophes are normalised. Generated samples are capped to the original continuation's word count. Longer matching sequences carry greater weight. Repeating a phrase many times within one sample still counts as one sample containing it.
+
+Windowing, word normalisation and modern provider prompts differ from the original research, so published detector thresholds do not apply. There is no calibrated high/low threshold or authorship percentage. Scores depend on the passage, model, sampling settings and output length; scores from different configurations are not directly comparable. The UI also reports duplicated continuations because they limit sampling diversity. Temperature defaults to 1.0; models that reject this setting can be used with the explicit **Provider default** option, recorded as unspecified sampling. Other generation settings follow the existing provider adapter (including its reasoning settings).
+
+Common terminology, quotations and predictable human explanations can overlap legitimately. Formulaic sentence structures using different words may show no overlap. A lower score does not prove better writing, human authorship, absence of watermarking or success against an AI detector. Model compliance with the continuation prompt is imperfect; inspect the generated comparisons when interpreting a result.
+
+### Watermark status
+
+The analysis dialog supports excluding models with **confirmed API text watermarking**, enabled by default. Its dated evidence registry distinguishes confirmed support from unknown coverage and links to provider documentation. Unknown is not a claim of unwatermarked output. Anthropic coverage is model-specific and evolving; Gemini app coverage is not treated as proof of coverage for every API model. OpenAI identifiers are also marked unknown unless verified evidence is added. No provider is advertised as watermark-free. If a response resolves an unknown alias to a documented watermarked model, an exclusion-enabled run stops without scoring that response. Returned model identifiers are recorded with the comparisons.
+
+Watermarking can affect sampling, so results describe the selected service as it is served. This feature does not detect or remove watermarks. Using a provider for analysis leaves the source text untouched; accepting newly generated rewrite text can introduce that provider's watermark.
+
+### Validation before relying on the signal
+
+Use matched, held-out examples of human writing, current-model drafts and edited drafts in similar topics and registers. Keep the analysis model, passage settings and sampling fixed. Inspect false positives, repeated-run variability, useful editing opportunities missed by the existing scanner, and facts/readability after revisions. Keep model and watermark configurations separate. The feature is experimental until that evaluation is performed; automated tests verify mechanics, not detector effectiveness.
+
+Run the dependency-free scoring checks with `node --test tests/predictability.test.cjs`. DOM integration checks use jsdom and fake-indexeddb: `node tests/predictability-dom.cjs`. Browser integration checks use Playwright and an installed Chromium: `node tests/predictability-browser.cjs`. These are development-only test dependencies; the app remains a single HTML file with no build step. All integration tests mock provider responses and never require real API keys.
 
 ## Export Word redlines and regex comments
 
