@@ -371,7 +371,8 @@
   }
   #settingsBack .modal{max-width:560px}
   .predict-launch{padding:12px 16px;border-bottom:1px solid var(--hairline)}
-  .predict-launch .btn{width:100%;justify-content:center}
+  .predict-launch .btn{width:100%;justify-content:center;flex-wrap:wrap}
+  .predict-experimental{display:inline-block;flex-shrink:0;padding:2px 6px;border-radius:4px;background:#FFF0BB;color:#6A4A06;font:700 10px/1.4 var(--ui);vertical-align:middle}
   #predictBack .modal{max-width:780px}
   .predict-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
   .predict-grid>div{min-width:0}
@@ -995,7 +996,7 @@
 
     <section class="panel on" id="panelIssues">
       <div class="predict-launch" id="predictLaunch">
-        <button class="btn" id="btnPredict" disabled>Analyse text predictability</button>
+        <button class="btn" id="btnPredict" disabled>Analyse text predictability <span class="predict-experimental">Experimental</span></button>
       </div>
       <div class="score-row">
         <div class="gauge">
@@ -1197,7 +1198,7 @@
 
 <div class="modal-back" id="predictBack">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="predictTitle" tabindex="-1">
-    <h3 id="predictTitle">Analyse text predictability</h3>
+    <h3 id="predictTitle">Analyse text predictability <span class="predict-experimental">Experimental</span></h3>
     <p>Experimental: check how closely AI independently reproduces your wording when continuing a passage. Results show wording overlap, not token probabilities or proof of authorship.</p>
     <fieldset id="predictControls" style="border:0;padding:0;margin:0;min-width:0">
       <div class="predict-grid">
