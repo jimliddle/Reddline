@@ -6,6 +6,7 @@ Canonical site: https://reddline.ai/
 Source code: https://github.com/jimliddle/Reddline
 Licence: GNU Affero General Public License v3.0
 Creator: Pract.ai, https://pract.ai/
+Last updated: 2026-12-09
 
 ## What Reddline does
 
@@ -15,6 +16,41 @@ Creator: Pract.ai, https://pract.ai/
 - Builds separate writing voice profiles from user-supplied samples.
 - Imports Word, PDF, Markdown and plain-text files.
 - Exports clean text and Word documents, including optional tracked changes and comments.
+
+## What Reddline flags
+
+Reddline runs 21 rule groups in five categories. Every rule can be switched off, and users can add their own banned words and phrases.
+
+Punctuation:
+- Em dashes used to bolt clauses together ("The plan worked — until it didn't.")
+- Semicolon and colon splices that weld two claims together ("There was one problem: nobody agreed.")
+- Label-colon openers that stand in for a sentence ("Key point: costs are rising.")
+
+Wording:
+- AI vocabulary, such as delve, leverage, tapestry, pivotal, seamless and robust
+- AI collocations, such as "plays a pivotal role in", "paves the way for" and "a testament to"
+- Stock phrases, such as "dive into" and "I hope this helps"
+- Winners-and-losers framing in place of naming who gains and who pays
+- Stealth adverbs, such as "quietly reshapes" and "neatly captures"
+- Therapist-voice tics, such as "sit with that" and "it's worth naming"
+
+Openers and closers:
+- Throat-clearing openers, such as "It's worth noting that" and "Let's be honest"
+- Summary closers, such as "Ultimately" and "At the end of the day"
+- Rhetorical question-and-answer scaffolding ("Why does this matter? Because...")
+- Bare imperatives, ordinal fragments and clipped openers ("Consider the alternatives.", "Third, the cash-poor.", "Worth noting...")
+
+Rhythm:
+- Antithesis: the "it's not X, it's Y" pivot
+- Staccato runs of three or more very short sentences
+- Sentence splices that hang a short sentence off a conjunction ("But only briefly.")
+- Elided predicates ("Prices rose because demand did.")
+- Punchy-essay tics, such as "That's the whole point" and "no fluff, no filler, no jargon"
+
+Hidden formatting:
+- Invisible characters, such as zero-width spaces and soft hyphens
+- Unusual spaces and text-direction controls that can hide or reorder text
+- Mixed-script lookalikes, such as a Cyrillic letter inside a Latin word
 
 ## Privacy
 

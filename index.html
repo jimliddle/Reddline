@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <!-- Canonical production entry point for reddline.ai and GitHub Pages. -->
 <meta charset="UTF-8">
@@ -11,6 +11,9 @@
 <meta name="theme-color" content="#33506B">
 <link rel="canonical" href="https://reddline.ai/">
 <link rel="license" href="https://www.gnu.org/licenses/agpl-3.0.html">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reddline">
 <meta property="og:locale" content="en_GB">
@@ -26,7 +29,7 @@
 <meta name="twitter:description" content="Spot AI-style writing patterns, understand every flag and revise while preserving your voice.">
 <meta name="twitter:image" content="https://reddline.ai/reddline-social.png">
 <!-- If the inline JavaScript changes, recompute and update its script-src SHA-256 hash. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-/Hs21W79+giTP0f6P21F3CjVbDLhdARr5tkh4ESiuJ4=' 'sha256-GTZ3gU34V17O9a7OSHXyADDfxUM01tdXbsPENHeMeLQ='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-M5QJxy70lg4+LKS3QxcSVaaPy1Ob+dDj9v53Loe8Knk=' 'sha256-7+DwvdWWHH20yP80ApBGhMQYAC+XDcPeDLGRiW/8I2k='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
 <title>Reddline: AI Writing Pattern Detector and Style Editor</title>
 <script type="application/ld+json">
 {
@@ -41,13 +44,27 @@
   "operatingSystem": "Any modern web browser",
   "browserRequirements": "Requires JavaScript and a modern web browser",
   "isAccessibleForFree": true,
-  "inLanguage": "en",
+  "inLanguage": "en-GB",
+  "dateModified": "2026-12-09",
+  "image": "https://reddline.ai/reddline-social.png",
+  "screenshot": {
+    "@type": "ImageObject",
+    "url": "https://reddline.ai/reddline-screenshot.png",
+    "width": 1440,
+    "height": 900,
+    "caption": "Reddline scanning a sample passage, with flags highlighted in the document and explained in the sidebar"
+  },
+  "sameAs": ["https://github.com/jimliddle/Reddline"],
   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
   "codeRepository": "https://github.com/jimliddle/Reddline",
   "creator": {
     "@type": "Organization",
     "name": "Pract.ai",
-    "url": "https://pract.ai/"
+    "url": "https://pract.ai/",
+    "parentOrganization": {
+      "@type": "Organization",
+      "name": "JLX Holdings Ltd"
+    }
   },
   "offers": {
     "@type": "Offer",
@@ -406,7 +423,8 @@
   .rule-tooltip strong{display:block;margin-bottom:5px;font-size:12.5px}
   .rule-tooltip span{display:block;color:#D9DCE1}
   .rule-tooltip span b{color:#fff;font-weight:650}
-  .modal h3{margin:0 0 6px;font-size:16px}
+  .dialog-title{font-weight:700;line-height:1.25}
+  .modal .dialog-title{margin:0 0 6px;font-size:16px}
   .modal p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
   .modal input:not([type="checkbox"]){
     width:100%;border:1px solid var(--hairline);border-radius:8px;
@@ -425,7 +443,7 @@
   /* ---------- diff review ---------- */
   .modal.wide{max-width:880px;display:flex;flex-direction:column;max-height:86vh}
   .diff-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-  .diff-head h3{margin:0;flex:1}
+  .diff-head .dialog-title{margin:0;flex:1;font-size:1.17em}
   .diff-stats{font:600 12px var(--mono);color:var(--muted)}
   .diff-stats .add{color:var(--ok)}
   .diff-stats .del{color:var(--punct)}
@@ -645,7 +663,17 @@
   .product-links a{color:var(--chrome);font-weight:700;text-decoration:none}
   .product-links a:hover{text-decoration:underline}
   .product-links a:focus-visible{outline:2px solid var(--chrome);outline-offset:2px;border-radius:3px}
+  .flag-guide{margin:4px 0 18px}
+  .flag-guide > h3{margin:0 0 6px;text-align:center;font:700 15px/1.35 var(--ui);color:var(--ink)}
+  .flag-guide-intro{max-width:560px;margin:0 auto 14px!important;text-align:center;color:var(--muted);font:13px/1.55 var(--ui)!important}
+  .flag-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .flag-group{padding:12px 14px;border:1px solid var(--hairline);border-left:3px solid var(--cat);border-radius:9px;background:#FAFBFC}
+  .flag-group h4{margin:0 0 6px;font:700 12.5px/1.35 var(--ui);color:var(--ink)}
+  .flag-group ul{margin:0;padding-left:16px;color:var(--muted);font:12.5px/1.5 var(--ui)}
+  .flag-group li{margin:0 0 4px}
+  .flag-group li b{color:var(--ink);font-weight:600}
   @media (max-width:700px){
+    .flag-groups{grid-template-columns:1fr}
     .product-grid{grid-template-columns:1fr}
     .product-guide{margin-top:30px;padding-top:24px}
   }
@@ -685,7 +713,7 @@
     display:flex;align-items:center;gap:8px;padding:13px 14px;
     border-bottom:1px solid var(--hairline);
   }
-  .d-head h3{margin:0;flex:1;font-size:15px}
+  .d-head .dialog-title{margin:0;flex:1;font-size:15px}
   .d-list{flex:1;overflow:auto;padding:8px}
   .d-sec{
     font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;
@@ -917,8 +945,8 @@
         <div id="emptyState" class="empty">
           <div class="biglogo"><span class="stroke">Redd</span>line</div>
           <p class="about">Reddline is a free, open-source AI writing pattern detector and style editor. It scans punctuation, phrasing, openings, closings, sentence rhythm and hidden formatting that can make prose read as machine-written or conceal unusual text, then explains each flag so you can decide what to change.</p>
-          <h2>Drop a manuscript on the desk</h2>
-          <p>Paste text, or import a Word doc, PDF, or plain text file.<br>Reddline marks the habits that make writing read as machine-made.</p>
+          <h2>Find and fix AI writing patterns</h2>
+          <p>Drop a manuscript on the desk. Paste text, or import a Word doc, PDF, or plain text file.<br>Reddline marks the habits that make writing read as machine-made.</p>
           <button class="btn primary" id="emptyImport">Import a file</button>
           <button class="btn" id="emptyPaste">Paste from clipboard</button>
           <button class="btn" id="emptySample">Try a sample</button>
@@ -939,6 +967,58 @@
                 <h3>Stay in control</h3>
                 <p>Revise by hand, apply a focused automatic fix, or use your own Claude, ChatGPT or Gemini API key for contextual editing.</p>
               </article>
+            </div>
+            <div class="flag-guide" aria-labelledby="flagGuideTitle">
+              <h3 id="flagGuideTitle">What Reddline flags</h3>
+              <p class="flag-guide-intro">Reddline runs 21 rule groups in five categories. Every rule can be switched off in Settings, and you can add your own banned words and phrases.</p>
+              <div class="flag-groups">
+                <section class="flag-group" style="--cat:var(--punct)">
+                  <h4>Punctuation</h4>
+                  <ul>
+                    <li><b>Em dashes</b> that bolt clauses together, such as “The plan worked — until it didn’t.”</li>
+                    <li><b>Semicolon and colon splices</b> that weld two claims together, such as “There was one problem: nobody agreed.”</li>
+                    <li><b>Label-colon openers</b> that stand in for a sentence, such as “Key point: costs are rising.”</li>
+                  </ul>
+                </section>
+                <section class="flag-group" style="--cat:var(--word)">
+                  <h4>Wording</h4>
+                  <ul>
+                    <li><b>AI vocabulary</b> such as delve, leverage, tapestry, pivotal, seamless and robust.</li>
+                    <li><b>AI collocations</b> such as “plays a pivotal role in”, “paves the way for” and “a testament to”.</li>
+                    <li><b>Stock phrases</b> such as “dive into” and “I hope this helps”.</li>
+                    <li><b>Winners-and-losers framing</b> in place of naming who gains and who pays.</li>
+                    <li><b>Stealth adverbs</b> such as “quietly reshapes” and “neatly captures”.</li>
+                    <li><b>Therapist-voice tics</b> such as “sit with that” and “it’s worth naming”.</li>
+                  </ul>
+                </section>
+                <section class="flag-group" style="--cat:var(--frame)">
+                  <h4>Openers and closers</h4>
+                  <ul>
+                    <li><b>Throat-clearing openers</b> such as “It’s worth noting that” and “Let’s be honest”.</li>
+                    <li><b>Summary closers</b> such as “Ultimately” and “At the end of the day”.</li>
+                    <li><b>Rhetorical question-and-answer scaffolding</b> such as “Why does this matter? Because…”</li>
+                    <li><b>Bare imperatives, ordinal fragments and clipped openers</b> such as “Consider the alternatives.”, “Third, the cash-poor.” and “Worth noting…”</li>
+                  </ul>
+                </section>
+                <section class="flag-group" style="--cat:var(--rhythm)">
+                  <h4>Rhythm</h4>
+                  <ul>
+                    <li><b>Antithesis</b>: the “it’s not X, it’s Y” pivot.</li>
+                    <li><b>Staccato runs</b> of three or more very short sentences.</li>
+                    <li><b>Sentence splices</b> that hang a short sentence off a conjunction, such as “But only briefly.”</li>
+                    <li><b>Elided predicates</b> such as “Prices rose because demand did.”</li>
+                    <li><b>Punchy-essay tics</b> such as “That’s the whole point” and “no fluff, no filler, no jargon”.</li>
+                  </ul>
+                </section>
+                <section class="flag-group" style="--cat:var(--format)">
+                  <h4>Hidden formatting</h4>
+                  <ul>
+                    <li><b>Invisible characters</b> such as zero-width spaces and soft hyphens.</li>
+                    <li><b>Unusual spaces and direction controls</b> that can hide or reorder text.</li>
+                    <li><b>Mixed-script lookalikes</b>, such as a Cyrillic letter inside a Latin word.</li>
+                  </ul>
+                </section>
+              </div>
             </div>
             <details>
               <summary>Is Reddline an AI detector?</summary>
@@ -1111,7 +1191,7 @@
 <div class="drawer-back" id="drawerBack"></div>
 <aside class="drawer" id="docsDrawer" aria-label="Documents">
   <div class="d-head">
-    <h3>Documents</h3>
+    <div class="dialog-title" role="heading" aria-level="2">Documents</div>
     <button class="btn primary" id="docNewBtn">＋ New</button>
     <button class="btn quiet" id="drawerClose" aria-label="Close">✕</button>
   </div>
@@ -1122,7 +1202,7 @@
 <div class="modal-back" id="diffBack">
   <div class="modal wide">
     <div class="diff-head">
-      <h3 id="diffTitle">Review the rewrite</h3>
+      <div id="diffTitle" class="dialog-title" role="heading" aria-level="2">Review the rewrite</div>
       <span class="diff-stats" id="diffVoice"></span>
       <span class="diff-stats" id="diffStats"></span>
     </div>
@@ -1145,7 +1225,7 @@
 
 <div class="modal-back" id="rewriteBack">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rewriteTitle">
-    <h3 id="rewriteTitle">Rewrite with AI</h3>
+    <div id="rewriteTitle" class="dialog-title" role="heading" aria-level="2">Rewrite with AI</div>
     <p>Choose what the model may edit, whether to use a voice profile, and which rewrite preset to apply. Surrounding text is supplied as read-only context for selected rewrites.</p>
     <label class="set-lbl">Rewrite scope</label>
     <div class="rewrite-scope">
@@ -1175,7 +1255,7 @@
 
 <div class="modal-back" id="profileBack">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-    <h3 id="profileTitle">Create a voice profile</h3>
+    <div id="profileTitle" class="dialog-title" role="heading" aria-level="2">Create a voice profile</div>
     <p>Use one profile for each register you write in, such as formal reports, opinion pieces or conversational email.</p>
     <label class="set-lbl" for="profileName">Profile name</label>
     <input type="text" id="profileName" placeholder="Formal analysis" maxlength="60" autocomplete="off">
@@ -1188,7 +1268,7 @@
 
 <div class="modal-back" id="rewritePresetBack">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rewritePresetTitle">
-    <h3 id="rewritePresetTitle">Create a rewrite preset</h3>
+    <div id="rewritePresetTitle" class="dialog-title" role="heading" aria-level="2">Create a rewrite preset</div>
     <p>Presets store rewrite preferences independently of voice samples.</p>
     <label class="set-lbl" for="rewritePresetName">Preset name</label>
     <input type="text" id="rewritePresetName" placeholder="Formal report" maxlength="60" autocomplete="off">
@@ -1201,7 +1281,7 @@
 
 <div class="modal-back" id="sampleBack">
   <div class="modal">
-    <h3>Add a voice sample</h3>
+    <div class="dialog-title" role="heading" aria-level="2">Add a voice sample</div>
     <p>Paste something you're certain you wrote yourself. Each sample must contain at least 300 words; three qualifying samples are required before voice scoring starts.</p>
     <label class="set-lbl" for="sampleProfile">Voice profile</label>
     <select id="sampleProfile"></select>
@@ -1217,7 +1297,7 @@
 
 <div class="modal-back" id="resolveBack">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resolveTitle">
-    <h3 id="resolveTitle">Fix this flag</h3>
+    <div id="resolveTitle" class="dialog-title" role="heading" aria-level="2">Fix this flag</div>
     <p id="resolveHelp">Edit the replacement, then apply it. Only the highlighted text will change.</p>
     <label class="set-lbl">Flagged text</label>
     <div class="resolve-original" id="resolveOriginal"></div>
@@ -1232,7 +1312,7 @@
 
 <div class="modal-back" id="settingsBack">
   <div class="modal">
-    <h3>Settings</h3>
+    <div class="dialog-title" role="heading" aria-level="2">Settings</div>
     <p>Choose the cloud model used by Rules + AI. Inside the Claude app, Claude works with no key; anywhere else, add the provider's API key and calls go straight from your browser to the provider.</p>
     <label class="set-lbl" for="provSel">Provider</label>
     <select id="provSel">
@@ -1595,6 +1675,24 @@ function clauseSubjectStart(clause){
   return /^(?:I|you|we|they|he|she|it|there|this|that|these|those|the|a|an)\b/i.test(clause);
 }
 
+/* A semicolon that separates items in a list whose items already contain
+   commas ("Paris, France; Rome, Italy; and Bern") is standard punctuation,
+   not a splice. Treat the sentence as a series when it has at least two
+   semicolons, or one before a closing "and"/"or" item, when some item has a
+   comma and no item after the first looks like a complete clause. When in
+   doubt the semicolon is still flagged. */
+function semicolonSeries(text, at){
+  const start = text.slice(0, at).match(/[^.!?\n]*$/)[0];
+  const rest = text.slice(at);
+  const stop = rest.search(/[.!?\n]/);
+  const sentence = start + (stop < 0 ? rest : rest.slice(0, stop));
+  const parts = sentence.split(';').map(part => part.trim()).filter(Boolean);
+  if (parts.length < 2 || !parts.some(part => part.includes(','))) return false;
+  if (parts.length === 2 && !/^(?:and|or)\b/i.test(parts[1])) return false;
+  const items = parts.slice(1).map(part => part.replace(/^(?:and|or)\s+/i, ''));
+  return items.every(item => !likelyFiniteClause(item));
+}
+
 function safeSemicolonFix(text, match){
   const left = punctuationClause(text, match.index, -1);
   const right = punctuationClause(text, match.index + 1, 1);
@@ -1612,6 +1710,17 @@ function compactRangeDash(text, dashAt, dash){
     (/[\p{L}\p{N}]/u.test(before) && /[\p{L}\p{N}]/u.test(after)) ||
     (/\d/.test(beforeNonSpace) && /\d/.test(afterNonSpace))
   );
+}
+
+/* Comma placement when a dialogue dash becomes a comma: American style puts
+   it inside the closing quote, British style outside. With no spelling
+   preference set, double quotes suggest American and single quotes British. */
+function dialogueCommaInside(quote){
+  let spelling = 'source';
+  try { spelling = rewritePresetFor()?.spelling || 'source'; } catch(e){}
+  if (spelling === 'american') return true;
+  if (spelling === 'british') return false;
+  return quote === '"' || quote === '”';
 }
 
 function scan(text) {
@@ -1683,6 +1792,27 @@ function scan(text) {
     const dashAt = m.index + m[0].search(/[—–]/);
     const dash = text[dashAt];
     if (compactRangeDash(text, dashAt, dash)) continue;
+    // Dialogue: a dash that ends quoted speech. When the speech resumes after a
+    // short tag ('I wasn't—' she began, 'but …'), the dash is decoration and
+    // becomes a comma. When it does not resume, the dash marks an interruption,
+    // so an ellipsis is offered for review only and never applied by Fix all.
+    const closingQuote = text.slice(dashAt + 1).match(/^\s?(["'”’])(?=[\s,.;:!?]|$)/);
+    if (closingQuote) {
+      const quote = closingQuote[1];
+      const quoteEnd = dashAt + 1 + closingQuote[0].length;
+      const rest = text.slice(quoteEnd);
+      if (/^,?[^\n"“”]{1,40}?,\s*["'“‘]/.test(rest)) {
+        const end = quoteEnd + (rest.startsWith(',') ? 1 : 0);
+        marks.push({ start:m.index, end, text:text.slice(m.index, end), cat:"punct",
+          label:"Em dash", fix:dialogueCommaInside(quote) ? `,${quote}` : `${quote},`,
+          msg:"The speech carries on after the tag, so the dash is decoration. A comma reads more naturally." });
+      } else {
+        marks.push({ start:dashAt, end:dashAt + 1, text:dash, cat:"punct",
+          label:"Em dash", suggestion:"...", manualReview:true,
+          msg:"This dash marks speech that breaks off. An ellipsis keeps the interruption without the em dash; keep the dash if the cut-off is deliberate." });
+      }
+      continue;
+    }
     marks.push({ start:m.index, end:m.index + m[0].length, text:m[0], cat:"punct",
       label:"Em dash", fix:" - ",
       msg:"This em or non-range en dash can be normalised locally to a spaced keyboard dash without changing the surrounding wording." });
@@ -1914,6 +2044,7 @@ function scan(text) {
   re = /; (\w)/g;
   while ((m = re.exec(text))) {
     if (/&#?[a-zA-Z0-9]+$/.test(text.slice(Math.max(0, m.index-8), m.index))) continue; // HTML entities
+    if (semicolonSeries(text, m.index)) continue;                              // list of comma-containing items
     const fix = safeSemicolonFix(text, m);
     marks.push({ start:m.index, end:m.index+3, text:text.slice(m.index, m.index+3), cat:"punct",
       label:"Semicolon splice", fix,
@@ -5359,7 +5490,7 @@ Return ONLY the complete corrected passage, with no preamble, quotation marks or
 
 function applyRemainingAutofixes(text){
   const marks = scan(text)
-    .filter(mark => hasSafeFix(mark) || typeof mark.suggestion === 'string')
+    .filter(mark => hasSafeFix(mark) || (typeof mark.suggestion === 'string' && !mark.manualReview))
     .sort((a,b) => b.start - a.start);
   return marks.reduce((out, mark) => {
     const replacement = hasSafeFix(mark) ? mark.fix : suggestedReplacement(mark);
@@ -5815,7 +5946,7 @@ async function fixAllDocument(){
   }
 
   const next = applyRemainingAutofixes(state.text);
-  const unresolved = scan(next).filter(mk => !hasSafeFix(mk) && typeof mk.suggestion !== 'string');
+  const unresolved = scan(next).filter(mk => !hasSafeFix(mk) && (typeof mk.suggestion !== 'string' || mk.manualReview));
   if (next === state.text) {
     toast(`${unresolved.length} flag${unresolved.length === 1 ? '' : 's'} need editorial judgment and cannot be autofixed in Rules only. Review and edit ${unresolved.length === 1 ? 'it' : 'them'} individually in the Flags sidebar, or switch to Rules + AI for contextual fixes. Nothing was changed.`);
     return;
