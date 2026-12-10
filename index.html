@@ -29,7 +29,7 @@
 <meta name="twitter:description" content="Spot AI-style writing patterns, understand every flag and revise while preserving your voice.">
 <meta name="twitter:image" content="https://reddline.ai/reddline-social.png">
 <!-- If the inline JavaScript changes, recompute and update its script-src SHA-256 hash. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-M5QJxy70lg4+LKS3QxcSVaaPy1Ob+dDj9v53Loe8Knk=' 'sha256-7+DwvdWWHH20yP80ApBGhMQYAC+XDcPeDLGRiW/8I2k='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://static.cloudflareinsights.com/beacon.min.js 'sha256-M5QJxy70lg4+LKS3QxcSVaaPy1Ob+dDj9v53Loe8Knk=' 'sha256-27wwmOHb9mLOzgX3JpKJ/JUmDpKfI+FSW3c4vLFta0I='; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions https://generativelanguage.googleapis.com/v1beta/models/ https://cloudflareinsights.com; worker-src blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'none'">
 <title>Reddline: AI Writing Pattern Detector and Style Editor</title>
 <script type="application/ld+json">
 {
@@ -896,7 +896,7 @@
 
   <div class="bar-group header-actions">
     <div class="seg" role="group" aria-label="Scanning mode">
-      <button id="modeRules" title="Private browser scanning. Em dashes and non-range en dashes are normalised to a spaced keyboard dash; flagged colon splices become commas, while structurally clear semicolons, sentence splices and invisible formatting can also be autofixed locally.">Rules only</button>
+      <button id="modeRules" title="Private browser scanning. Dashes around a short aside become commas, while longer asides and single dashes are flagged for review; flagged colon splices become commas, while structurally clear semicolons, sentence splices and invisible formatting can also be autofixed locally.">Rules only</button>
       <button id="modeAI" class="on" title="Everything in Rules only, plus an AI model (Claude, ChatGPT or Gemini; choose in Settings) for full rewrites and the editor chat. Text is sent only when you invoke an AI feature; a ready voice baseline also sends voice statistics and short sample excerpts.">Rules + AI</button>
     </div>
     <button class="btn quiet" id="btnUndo" disabled title="Undo last change"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span class="bl">Undo</span></button>
@@ -1026,7 +1026,7 @@
             </details>
             <details>
               <summary>Does Reddline keep writing private?</summary>
-              <p>Rules only analyses document and voice text in this browser. It normalises em dashes and non-range en dashes to a spaced keyboard dash, replaces flagged colon splices with commas, and can autofix structurally clear semicolons, sentence splices and invisible formatting locally; contextual flags remain for review. Rules + AI sends relevant document text, voice statistics and short sample excerpts to the provider you select only when you invoke an AI feature. Documents and voice samples are stored locally in browser storage.</p>
+              <p>Rules only analyses document and voice text in this browser. It turns dashes around a short aside into commas, flags longer asides and single dashes for you to recast, replaces flagged colon splices with commas, and can autofix structurally clear semicolons, sentence splices and invisible formatting locally; contextual flags remain for review. Rules + AI sends relevant document text, voice statistics and short sample excerpts to the provider you select only when you invoke an AI feature. Documents and voice samples are stored locally in browser storage.</p>
             </details>
             <details>
               <summary>What files can Reddline use?</summary>
@@ -1712,6 +1712,27 @@ function compactRangeDash(text, dashAt, dash){
   );
 }
 
+/* Finds the dash that closes an aside opened at dashAt, within the same
+   sentence: "content — including text — marks". Number-range en dashes are
+   skipped. Returns null when the next dash ends quoted speech or comes right
+   before closing punctuation, because neither closes an aside. */
+function findDashPartner(text, dashAt){
+  const rest = text.slice(dashAt + 1);
+  const stop = rest.search(/[.!?\n]/);
+  const limit = dashAt + 1 + (stop < 0 ? rest.length : stop);
+  for (let i = dashAt + 1; i < limit; i++) {
+    const ch = text[i];
+    if (ch !== '—' && ch !== '–') continue;
+    if (compactRangeDash(text, i, ch)) continue;
+    const after = text.slice(i + 1);
+    if (/^\s?["'”’]/.test(after) || /^\s?[,;:!?)]/.test(after) || !after.trim()) return null;
+    const start = /\s/.test(text[i - 1] || '') ? i - 1 : i;
+    const end = /\s/.test(text[i + 1] || '') ? i + 2 : i + 1;
+    return { dashAt:i, start, end };
+  }
+  return null;
+}
+
 /* Comma placement when a dialogue dash becomes a comma: American style puts
    it inside the closing quote, British style outside. With no spelling
    preference set, double quotes suggest American and single quotes British. */
@@ -1787,6 +1808,7 @@ function scan(text) {
   }
 
   // punctuation: em/en dashes. Compact en-dash ranges are legitimate usage.
+  const closingDashes = new Set();
   re = /\s?[—–]\s?/g;
   while ((m = re.exec(text))) {
     const dashAt = m.index + m[0].search(/[—–]/);
@@ -1813,9 +1835,30 @@ function scan(text) {
       }
       continue;
     }
-    marks.push({ start:m.index, end:m.index + m[0].length, text:m[0], cat:"punct",
-      label:"Em dash", fix:" - ",
-      msg:"This em or non-range en dash can be normalised locally to a spaced keyboard dash without changing the surrounding wording." });
+    // Swapping in a keyboard hyphen leaves the sentence just as broken up, so
+    // the only local fix is for short paired asides, which read as well
+    // between commas. Long asides and single dashes need the sentence recast.
+    if (closingDashes.has(dashAt)) continue;   // already flagged with its opening dash
+    const partner = findDashPartner(text, dashAt);
+    const aside = partner ? text.slice(dashAt + 1, partner.dashAt).trim() : '';
+    const asideWords = aside ? aside.split(/\s+/).length : 0;
+    if (partner && asideWords) {
+      closingDashes.add(partner.dashAt);
+      const open = { start:m.index, end:m.index + m[0].length, text:m[0], cat:"punct", label:"Em dash" };
+      const close = { start:partner.start, end:partner.end, text:text.slice(partner.start, partner.end), cat:"punct", label:"Em dash" };
+      if (asideWords <= 6 && !/[,;:()]/.test(aside)) {
+        const msg = "A short aside set off by dashes reads just as well between commas. Fixing either dash fixes both.";
+        marks.push({ ...open, fix:", ", partner:{ start:close.start, end:close.end, fix:", " }, msg });
+        marks.push({ ...close, fix:", ", partner:{ start:open.start, end:open.end, fix:", " }, msg });
+      } else {
+        const msg = `These dashes set off a ${asideWords}-word aside, which breaks up the sentence. Give the aside a sentence of its own, or cut it.`;
+        marks.push({ ...open, msg });
+        marks.push({ ...close, msg });
+      }
+      continue;
+    }
+    marks.push({ start:m.index, end:m.index + m[0].length, text:m[0], cat:"punct", label:"Em dash",
+      msg:"This dash bolts an afterthought onto the sentence. End the sentence and start a new one, or recast it so the idea belongs in the sentence. A hyphen in its place reads the same way." });
   }
 
   // frame: throat-clearing openers
@@ -2275,7 +2318,10 @@ function scan(text) {
    replacement is expected to preserve grammar and meaning without context. */
 function applySafeFixToText(text, mk){
   if (!hasSafeFix(mk)) return text;
-  return text.slice(0, mk.start) + mk.fix + text.slice(mk.end);
+  const edits = [{ start:mk.start, end:mk.end, fix:mk.fix }];
+  if (mk.partner) edits.push(mk.partner);   // paired dashes are fixed together
+  return edits.sort((a,b) => b.start - a.start)
+    .reduce((out, edit) => out.slice(0, edit.start) + edit.fix + out.slice(edit.end), text);
 }
 
 /* =========================================================================
@@ -2602,7 +2648,7 @@ function applyMode(){
   $('fixAllLbl').textContent = 'Fix all';
   $('btnFixAll').title = cloud
     ? 'Fix every current flag with minimal, context-aware edits using your selected AI provider'
-    : 'Apply local fixes, including normalising every em dash and non-range en dash to a spaced keyboard dash and replacing flagged colon splices with commas. Structurally clear semicolons and sentence splices are also fixed locally.';
+    : 'Apply local fixes, including turning dashes around a short aside into commas and replacing flagged colon splices with commas. Structurally clear semicolons and sentence splices are also fixed locally.';
   hideTip();
 }
 const CAT = {
